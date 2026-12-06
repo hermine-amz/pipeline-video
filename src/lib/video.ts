@@ -90,13 +90,17 @@ export function dessiner(ctx: CanvasRenderingContext2D, ligne: Ligne | undefined
   });
 }
 
-export function formatVideo(transparent: boolean): { mime: string; extension: string } {
-  const candidats = transparent
-    ? ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus"]
-    : ["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
-  const mime = candidats.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m));
-  if (!mime) throw new Error("Ton navigateur ne sait pas enregistrer de vidéo. Essaie avec Chrome ou Edge.");
-  return { mime, extension: mime.startsWith("video/mp4") ? "mp4" : "webm" };
+export type FormatVideo = "mp4" | "webm";
+
+const MIMES: Record<FormatVideo, { opaque: string[]; transparent: string[] }> = {
+  mp4: { opaque: ["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "video/mp4"], transparent: [] }, // le MP4 (H.264) ne gère pas la transparence
+  webm: { opaque: ["video/webm;codecs=vp9,opus", "video/webm"], transparent: ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus"] },
+};
+
+/** Le type MIME que ce navigateur sait enregistrer pour ce format, ou null. */
+export function mimeVideo(format: FormatVideo, transparent: boolean): string | null {
+  if (typeof MediaRecorder === "undefined") return null;
+  return MIMES[format][transparent ? "transparent" : "opaque"].find((m) => MediaRecorder.isTypeSupported(m)) ?? null;
 }
 
 export async function exporterVideo(opts: {
@@ -104,9 +108,11 @@ export async function exporterVideo(opts: {
   lignes: Ligne[];
   style: Style;
   fond: Fond | null; // null = transparent
+  format: FormatVideo;
   onProgres: (pourcent: number) => void;
-}): Promise<{ blob: Blob; extension: string }> {
-  const { mime, extension } = formatVideo(opts.fond === null);
+}): Promise<Blob> {
+  const mime = mimeVideo(opts.format, opts.fond === null);
+  if (!mime) throw new Error(`Ton navigateur ne sait pas enregistrer de vidéo ${opts.format.toUpperCase()}${opts.fond === null ? " transparente" : ""}. Essaie un autre format, ou Chrome / Edge.`);
   const police = getComputedStyle(document.body).fontFamily;
   await document.fonts.ready;
 
@@ -157,7 +163,7 @@ export async function exporterVideo(opts: {
     enregistreur.stop();
     await fini;
     flux.getTracks().forEach((p) => p.stop());
-    return { blob: new Blob(morceaux, { type: mime.split(";")[0] }), extension };
+    return new Blob(morceaux, { type: mime.split(";")[0] });
   } finally {
     audio.close();
   }

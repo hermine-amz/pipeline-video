@@ -8,13 +8,15 @@ Un changeur de voix fait relire un audio existant par une autre voix.
 ## Ce que fait le studio
 
 - **Texte → voix off + sous-titres** : 15 voix neuronales (France, Québec, Belgique, Suisse, anglais), vitesse réglable,
-  minutage de chaque mot.
+  minutage de chaque mot. Un bouton « Écouter » fait entendre un extrait de chaque voix (fichiers statiques
+  générés par `scripts/extraits.py` : aucun essai consommé).
 - **4 formes de sous-titres** : Reels (le mot dit s'allume), karaoké, classique (bandeau), minimal. Position, couleur,
-  taille, mots par ligne, majuscules, avec un aperçu 9:16 synchronisé sur la voix.
+  taille, mots par ligne, majuscules, avec un aperçu 9:16 synchronisé sur la voix. Couleurs libres : palette complète,
+  saisie `#hex` ou `rgb()`.
 - **Changer la voix** : on dépose un fichier audio (même avec plusieurs voix). Whisper le transcrit **dans le navigateur**,
   puis le texte est relu par la voix choisie. Le texte reconnu peut être corrigé.
-- **Exports** : MP3, sous-titres ASS (garde la forme choisie), SRT, VTT, et une vidéo verticale 1080×1920 sous-titrée,
-  **avec fond** (MP4) ou **sans fond** (WebM transparent, à poser sur ses propres images).
+- **Exports au choix** : vidéo sous-titrée 1080×1920 en MP4 ou WebM, **avec fond** ou **sans fond** (WebM transparent) ;
+  voix seule en MP3 ou WAV ; sous-titres en ASS (stylés), SRT, VTT ou TXT.
 - **3 essais par outil et par personne**, suivis par un cookie signé HMAC côté serveur.
 
 ## Architecture

@@ -2,12 +2,42 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FORMES, lignes, STYLE_DEFAUT, versASS, versSRT, versVTT, type Style } from "@/lib/soustitres";
-import { exporterVideo, FONDS } from "@/lib/video";
+import { exporterVideo, FONDS, mimeVideo, type Fond, type FormatVideo } from "@/lib/video";
 import type { Resultat } from "@/lib/voix";
+import { mp3VersWav } from "@/lib/wav";
+import ChoixCouleur from "./ChoixCouleur";
 
 const COULEURS = ["#FFD27A", "#FF5A1F", "#7CF2C8", "#8EC5FF", "#F7A8D8", "#FFFFFF"];
 const DAMIER = "repeating-conic-gradient(#3a3a3a 0% 25%, #2a2a2a 0% 50%) 50% / 24px 24px";
-const degrade = (i: number) => `linear-gradient(160deg,${FONDS[i].haut},${FONDS[i].bas})`;
+const degrade = (f: Fond) => `linear-gradient(160deg,${f.haut},${f.bas})`;
+
+type Format = "mp3" | "wav" | "ass" | "srt" | "vtt" | "txt" | FormatVideo;
+const FORMATS: { groupe: string; options: { id: Format; nom: string; aide: string }[] }[] = [
+  {
+    groupe: "Vidéo sous-titrée (1080×1920, avec la voix)",
+    options: [
+      { id: "mp4", nom: "MP4 · vidéo", aide: "Le format le plus compatible : Instagram, TikTok, WhatsApp, CapCut. Toujours avec fond." },
+      { id: "webm", nom: "WebM · vidéo", aide: "Format web léger. C'est le seul qui garde la transparence : choisis « Sans fond » pour poser les sous-titres sur tes propres images." },
+    ],
+  },
+  {
+    groupe: "Voix off seule",
+    options: [
+      { id: "mp3", nom: "MP3 · audio", aide: "Léger, lu partout." },
+      { id: "wav", nom: "WAV · audio", aide: "Non compressé, idéal pour le montage (fichier plus lourd)." },
+    ],
+  },
+  {
+    groupe: "Sous-titres seuls",
+    options: [
+      { id: "ass", nom: "ASS · sous-titres stylés", aide: "Garde la forme, la couleur et la position choisies (CapCut, Premiere, DaVinci, VLC)." },
+      { id: "srt", nom: "SRT · sous-titres", aide: "Le standard : texte et minutage, sans style." },
+      { id: "vtt", nom: "VTT · sous-titres web", aide: "Pour les lecteurs vidéo des sites web et YouTube." },
+      { id: "txt", nom: "TXT · texte seul", aide: "Le texte, sans minutage." },
+    ],
+  },
+];
+const TOUTES = FORMATS.flatMap((g) => g.options);
 
 function telecharger(nom: string, contenu: BlobPart, type: string) {
   const url = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type }));
@@ -16,10 +46,11 @@ function telecharger(nom: string, contenu: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Rendu({ resultat, nomFichier }: { resultat: Resultat; nomFichier: string }) {
+export default function Rendu({ resultat, nomFichier, texte }: { resultat: Resultat; nomFichier: string; texte: string }) {
   const [style, setStyle] = useState<Style>(STYLE_DEFAUT);
-  const [fond, setFond] = useState(0);
+  const [fond, setFond] = useState<Fond>(FONDS[0]);
   const [avecFond, setAvecFond] = useState(true);
+  const [format, setFormat] = useState<Format>("mp4");
   const [temps, setTemps] = useState(0);
   const [export_, setExport] = useState<number | null>(null);
   const [erreur, setErreur] = useState("");
@@ -49,14 +80,32 @@ export default function Rendu({ resultat, nomFichier }: { resultat: Resultat; no
   const maj = (k: keyof Style, v: Style[keyof Style]) => setStyle((s) => ({ ...s, [k]: v }));
   const choisirForme = (id: Style["forme"]) => setStyle((s) => ({ ...s, ...FORMES.find((f) => f.id === id)!.defaut, forme: id }));
 
-  async function exporter() {
+  const video = format === "mp4" || format === "webm";
+  const transparent = video && !avecFond;
+  const choisirFormat = (f: Format) => {
+    setFormat(f);
+    if (f === "mp4") setAvecFond(true); // le MP4 ne sait pas être transparent
+  };
+  const choisirAvecFond = (v: boolean) => {
+    setAvecFond(v);
+    if (!v && format === "mp4") setFormat("webm");
+  };
+  const choisirFond = (hex: string) => setFond(FONDS.find((f) => f.bas === hex) ?? { nom: "Perso", haut: hex, bas: hex });
+
+  async function telechargerFormat() {
     setErreur("");
-    setExport(0);
     try {
-      const { blob, extension } = await exporterVideo({ mp3, lignes: ls, style, fond: avecFond ? FONDS[fond] : null, onProgres: setExport });
-      telecharger(`${nomFichier}-${avecFond ? "avec-fond" : "sans-fond"}.${extension}`, blob, blob.type);
+      if (format === "mp3") return telecharger(`${nomFichier}.mp3`, mp3, "audio/mpeg");
+      if (format === "wav") return telecharger(`${nomFichier}.wav`, await mp3VersWav(mp3), "audio/wav");
+      if (format === "ass") return telecharger(`${nomFichier}.ass`, versASS(ls, style), "text/plain");
+      if (format === "srt") return telecharger(`${nomFichier}.srt`, versSRT(ls, style), "text/plain");
+      if (format === "vtt") return telecharger(`${nomFichier}.vtt`, versVTT(ls, style), "text/vtt");
+      if (format === "txt") return telecharger(`${nomFichier}.txt`, texte.trim() + "\n", "text/plain");
+      setExport(0);
+      const blob = await exporterVideo({ mp3, lignes: ls, style, fond: avecFond ? fond : null, format, onProgres: setExport });
+      telecharger(`${nomFichier}-${avecFond ? "avec-fond" : "sans-fond"}.${format}`, blob, blob.type);
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "L'export vidéo a échoué.");
+      setErreur(e instanceof Error ? e.message : "Le téléchargement a échoué.");
     } finally {
       setExport(null);
     }
@@ -74,7 +123,7 @@ export default function Rendu({ resultat, nomFichier }: { resultat: Resultat; no
     <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
       {/* Aperçu 9:16 */}
       <div className="mx-auto w-full max-w-[300px]">
-        <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] border-[8px] border-encre shadow-2xl" style={{ background: avecFond ? degrade(fond) : DAMIER }}>
+        <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] border-[8px] border-encre shadow-2xl" style={{ background: transparent ? DAMIER : degrade(fond) }}>
           <div className={`absolute inset-x-4 ${position} text-center leading-tight text-white`} style={{ fontSize: `${style.taille * 5.3}px` }}>
             {ligne && (
               <span className={`inline ${formeCss}`}>
@@ -123,10 +172,8 @@ export default function Rendu({ resultat, nomFichier }: { resultat: Resultat; no
           </fieldset>
           <fieldset>
             <legend className="etiquette">Couleur d&apos;accent</legend>
-            <div className="mt-2 flex gap-2">
-              {COULEURS.map((c) => (
-                <button key={c} onClick={() => maj("couleur", c)} aria-label={`Couleur ${c}`} aria-pressed={style.couleur === c} className={`size-8 rounded-full border-2 ${style.couleur === c ? "border-encre" : "border-trait"}`} style={{ background: c }} />
-              ))}
+            <div className="mt-2">
+              <ChoixCouleur nom="Couleur d'accent" valeur={style.couleur} onChange={(c) => maj("couleur", c)} presets={COULEURS.map((c) => ({ couleur: c }))} />
             </div>
           </fieldset>
           <label className="block">
@@ -143,59 +190,52 @@ export default function Rendu({ resultat, nomFichier }: { resultat: Resultat; no
           </label>
         </div>
 
-        {/* Vidéo sous-titrée */}
+        {/* Téléchargement */}
         <div className="rounded-2xl bg-papier p-5">
-          <p className="etiquette">Vidéo sous-titrée · 1080×1920</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <div className="flex gap-1 rounded-full bg-white p-1" role="radiogroup" aria-label="Fond de la vidéo">
-              {[
-                [true, "Avec fond"],
-                [false, "Sans fond"],
-              ].map(([v, nom]) => (
-                <button key={String(v)} role="radio" aria-checked={avecFond === v} onClick={() => setAvecFond(v as boolean)} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${avecFond === v ? "bg-encre text-papier" : "hover:bg-papier-2"}`}>
-                  {nom}
-                </button>
+          <label className="block">
+            <span className="etiquette">Télécharger · format</span>
+            <select value={format} onChange={(e) => choisirFormat(e.target.value as Format)} className="champ mt-2 bg-white">
+              {FORMATS.map((g) => (
+                <optgroup key={g.groupe} label={g.groupe}>
+                  {g.options.map((o) => (
+                    <option key={o.id} value={o.id} disabled={(o.id === "mp4" || o.id === "webm") && !mimeVideo(o.id, false)}>
+                      {o.nom}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
-            </div>
-            {avecFond && (
-              <div className="flex gap-2" role="radiogroup" aria-label="Couleur du fond">
-                {FONDS.map((f, i) => (
-                  <button key={f.nom} role="radio" aria-checked={fond === i} title={f.nom} aria-label={`Fond ${f.nom}`} onClick={() => setFond(i)} className={`size-8 rounded-full border-2 ${fond === i ? "border-signal" : "border-transparent"}`} style={{ background: degrade(i) }} />
+            </select>
+          </label>
+          <p className="mt-2 text-xs text-gris">{TOUTES.find((o) => o.id === format)!.aide}</p>
+
+          {video && (
+            <div className="mt-4 flex flex-col gap-3">
+              <div className="flex w-fit gap-1 rounded-full bg-white p-1" role="radiogroup" aria-label="Fond de la vidéo">
+                {[
+                  [true, "Avec fond"],
+                  [false, "Sans fond (transparent)"],
+                ].map(([v, nom]) => (
+                  <button key={String(v)} role="radio" aria-checked={avecFond === v} onClick={() => choisirAvecFond(v as boolean)} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${avecFond === v ? "bg-encre text-papier" : "hover:bg-papier-2"}`}>
+                    {nom}
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
-          <button className="bouton mt-4" onClick={exporter} disabled={export_ !== null}>
-            {export_ !== null ? `Enregistrement… ${export_} %` : "Télécharger la vidéo"}
-          </button>
-          <p className="mt-2 text-xs text-gris">
-            {avecFond
-              ? "MP4 avec la voix et les sous-titres, prêt à publier."
-              : "WebM à fond transparent, avec la voix : pose-le par-dessus ta propre vidéo dans ton logiciel de montage."}{" "}
-            L&apos;enregistrement dure le temps de la voix : garde l&apos;onglet ouvert.
-          </p>
-          {erreur && <p className="mt-2 text-sm text-signal" role="alert">{erreur}</p>}
-        </div>
+              {avecFond ? (
+                <div>
+                  <span className="etiquette mb-2">Couleur du fond</span>
+                  <ChoixCouleur nom="Couleur du fond" valeur={fond.bas} onChange={choisirFond} presets={FONDS.map((f) => ({ couleur: f.bas, titre: f.nom, fond: degrade(f) }))} />
+                </div>
+              ) : (
+                <p className="text-xs text-gris">Seuls les sous-titres sont visibles, le reste de l&apos;image est transparent (fichier WebM).</p>
+              )}
+            </div>
+          )}
 
-        <div>
-          <p className="etiquette">Fichiers séparés</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button className="bouton-contour" onClick={() => telecharger(`${nomFichier}.mp3`, mp3, "audio/mpeg")}>
-              Voix off · MP3
-            </button>
-            <button className="bouton-contour" onClick={() => telecharger(`${nomFichier}.ass`, versASS(ls, style), "text/plain")}>
-              Sous-titres stylés · ASS
-            </button>
-            <button className="bouton-contour" onClick={() => telecharger(`${nomFichier}.srt`, versSRT(ls, style), "text/plain")}>
-              SRT
-            </button>
-            <button className="bouton-contour" onClick={() => telecharger(`${nomFichier}.vtt`, versVTT(ls, style), "text/vtt")}>
-              VTT
-            </button>
-          </div>
-          <p className="mt-2 text-xs text-gris">
-            L&apos;ASS garde la forme, la couleur et la position choisies (CapCut, Premiere, DaVinci). SRT et VTT gardent le texte et le minutage.
-          </p>
+          <button className="bouton mt-4" onClick={telechargerFormat} disabled={export_ !== null}>
+            {export_ !== null ? `Enregistrement de la vidéo… ${export_} %` : `Télécharger en .${format}`}
+          </button>
+          {video && export_ === null && <p className="mt-2 text-xs text-gris">La vidéo s&apos;enregistre pendant la durée de la voix : garde l&apos;onglet ouvert.</p>}
+          {erreur && <p className="mt-2 text-sm text-signal" role="alert">{erreur}</p>}
         </div>
       </div>
     </div>

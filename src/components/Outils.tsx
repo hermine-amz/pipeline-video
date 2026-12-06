@@ -21,22 +21,60 @@ function Quota({ restants }: { restants: number | null }) {
   );
 }
 
+/** Extrait statique de chaque voix (public/voix, généré par scripts/extraits.py) : l'écouter ne coûte aucun essai. */
+function Ecouter({ voix, debit }: { voix: string; debit: number }) {
+  const [lecture, setLecture] = useState(false);
+  const son = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => () => son.current?.pause(), []);
+  // Changer de voix arrête l'extrait en cours.
+  useEffect(() => {
+    son.current?.pause();
+  }, [voix]);
+
+  function basculer() {
+    if (lecture) return son.current?.pause();
+    son.current?.pause();
+    const a = new Audio(`/voix/${voix}.mp3`);
+    a.preservesPitch = true;
+    a.playbackRate = 1 + debit / 100; // aperçu de la vitesse choisie
+    a.onplay = () => setLecture(true);
+    a.onpause = a.onended = () => setLecture(false);
+    son.current = a;
+    a.play().catch(() => setLecture(false));
+  }
+
+  return (
+    <button type="button" onClick={basculer} aria-label={lecture ? "Arrêter l'extrait" : "Écouter un extrait de cette voix"} title="Écouter un extrait" className="bouton-contour shrink-0 px-4">
+      {lecture ? (
+        <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" /></svg>
+      ) : (
+        <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor" /></svg>
+      )}
+      <span className="text-sm">{lecture ? "Stop" : "Écouter"}</span>
+    </button>
+  );
+}
+
 function ChoixVoix({ voix, setVoix, debit, setDebit }: { voix: string; setVoix: (v: string) => void; debit: number; setDebit: (d: number) => void }) {
   return (
     <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
-      <label className="block">
-        <span className="etiquette">Nouvelle voix</span>
-        <select value={voix} onChange={(e) => setVoix(e.target.value)} className="champ mt-2">
-          {VOIX.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.nom} · {v.detail}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div>
+        <span className="etiquette" id="etiquette-voix">Voix</span>
+        <div className="mt-2 flex gap-2">
+          <select value={voix} onChange={(e) => setVoix(e.target.value)} aria-labelledby="etiquette-voix" className="champ">
+            {VOIX.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.nom} · {v.detail}
+              </option>
+            ))}
+          </select>
+          <Ecouter voix={voix} debit={debit} />
+        </div>
+      </div>
       <label className="block">
         <span className="etiquette">Vitesse : {debit > 0 ? "+" : ""}{debit} %</span>
-        <input type="range" min={-30} max={30} step={5} value={debit} onChange={(e) => setDebit(Number(e.target.value))} className="mt-4 w-full accent-signal" />
+        <input type="range" min={-30} max={30} step={5} value={debit} onChange={(e) => setDebit(Number(e.target.value))} className="mt-5 w-full accent-signal" />
       </label>
     </div>
   );
@@ -54,6 +92,7 @@ export default function Outils() {
   const [etape, setEtape] = useState("");
   const [resultats, setResultats] = useState<Partial<Record<Outil, Resultat>>>({});
   const [erreur, setErreur] = useState("");
+  const [texteGenere, setTexteGenere] = useState(""); // le texte réellement lu, pour l'export TXT
   const choix = useRef<HTMLInputElement>(null);
   const sortie = useRef<HTMLDivElement>(null);
 
@@ -68,6 +107,7 @@ export default function Outils() {
   async function synthetiser(outil: Outil, textes: string[]) {
     setEtape(outil === "voix" ? "Génération de la voix…" : "Changement de voix…");
     const r = await genererVoix(outil, voix, debit, textes);
+    if (outil === "voix") setTexteGenere(textes.join("\n\n"));
     setResultats((x) => ({ ...x, [outil]: r }));
     setQuota((q) => (q ? { ...q, [outil]: r.restants } : q));
     setTimeout(() => sortie.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
@@ -208,7 +248,11 @@ export default function Outils() {
               </button>
             </details>
           )}
-          <Rendu resultat={resultats[onglet]!} nomFichier={onglet === "voix" ? "voix-off" : "nouvelle-voix"} />
+          <Rendu
+            resultat={resultats[onglet]!}
+            nomFichier={onglet === "voix" ? "voix-off" : "nouvelle-voix"}
+            texte={onglet === "voix" ? texteGenere : (reconnu?.texte ?? "")}
+          />
         </div>
       )}
     </div>
