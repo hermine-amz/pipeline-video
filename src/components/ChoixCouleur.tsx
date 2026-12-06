@@ -88,7 +88,7 @@ export default function ChoixCouleur({
         className={`w-full max-w-[260px] rounded-lg border-[1.5px] bg-white px-3 py-1.5 font-mono text-sm outline-none transition focus:border-encre ${invalide ? "border-signal" : "border-trait"}`}
       />
       <span className={`font-mono text-[11px] ${invalide ? "text-signal" : "text-gris"}`}>
-        {invalide ? "Format non reconnu : essaie #FF5A1F ou rgb(255, 90, 31)" : `${versRgb(valeur)} · Entrée pour appliquer`}
+        {invalide ? "Format non reconnu : essaie #FF5A1F ou rgb(255, 90, 31)" : `${versRgb(valeur)}, appuie sur Entrée pour valider`}
       </span>
     </div>
   );

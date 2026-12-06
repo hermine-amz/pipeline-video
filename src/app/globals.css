@@ -23,7 +23,7 @@ body { background: var(--color-papier); color: var(--color-encre); font-family: 
 ::selection { background: var(--color-signal); color: #fff; }
 
 @layer components {
-  .etiquette { @apply block font-mono text-xs uppercase tracking-[.14em] text-gris; }
+  .etiquette { @apply block text-sm font-semibold text-encre/75; }
   .titre { @apply font-serif text-[clamp(38px,5vw,60px)] leading-[1.05] tracking-[-.01em]; }
   .champ { @apply block w-full rounded-xl border-[1.5px] border-trait bg-papier px-4 py-3 text-base outline-none transition focus:border-encre; }
   .bouton { @apply inline-flex items-center justify-center gap-2 rounded-full bg-encre px-5 py-3 text-[15px] font-semibold text-papier transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40; }

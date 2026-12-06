@@ -16,24 +16,24 @@ const FORMATS: { groupe: string; options: { id: Format; nom: string; aide: strin
   {
     groupe: "Vidéo sous-titrée (1080×1920, avec la voix)",
     options: [
-      { id: "mp4", nom: "MP4 · vidéo", aide: "Le format le plus compatible : Instagram, TikTok, WhatsApp, CapCut. Toujours avec fond." },
-      { id: "webm", nom: "WebM · vidéo", aide: "Format web léger. C'est le seul qui garde la transparence : choisis « Sans fond » pour poser les sous-titres sur tes propres images." },
+      { id: "mp4", nom: "Vidéo MP4", aide: "Le format le plus compatible : Instagram, TikTok, WhatsApp, CapCut. Toujours avec fond." },
+      { id: "webm", nom: "Vidéo WebM", aide: "Un format plus léger. C'est le seul qui peut être transparent : choisis « Sans fond » pour mettre les sous-titres sur tes propres images." },
     ],
   },
   {
     groupe: "Voix off seule",
     options: [
-      { id: "mp3", nom: "MP3 · audio", aide: "Léger, lu partout." },
-      { id: "wav", nom: "WAV · audio", aide: "Non compressé, idéal pour le montage (fichier plus lourd)." },
+      { id: "mp3", nom: "Audio MP3", aide: "Léger, lu partout." },
+      { id: "wav", nom: "Audio WAV", aide: "Meilleure qualité pour le montage, mais fichier plus lourd." },
     ],
   },
   {
     groupe: "Sous-titres seuls",
     options: [
-      { id: "ass", nom: "ASS · sous-titres stylés", aide: "Garde la forme, la couleur et la position choisies (CapCut, Premiere, DaVinci, VLC)." },
-      { id: "srt", nom: "SRT · sous-titres", aide: "Le standard : texte et minutage, sans style." },
-      { id: "vtt", nom: "VTT · sous-titres web", aide: "Pour les lecteurs vidéo des sites web et YouTube." },
-      { id: "txt", nom: "TXT · texte seul", aide: "Le texte, sans minutage." },
+      { id: "ass", nom: "Sous-titres avec style (ASS)", aide: "Garde la forme, la couleur et la position choisies (CapCut, Premiere, DaVinci, VLC)." },
+      { id: "srt", nom: "Sous-titres simples (SRT)", aide: "Le format le plus courant : le texte et le minutage, sans style." },
+      { id: "vtt", nom: "Sous-titres pour le web (VTT)", aide: "Pour les lecteurs vidéo des sites web et YouTube." },
+      { id: "txt", nom: "Texte seul (TXT)", aide: "Le texte, sans minutage." },
     ],
   },
 ];
@@ -193,7 +193,7 @@ export default function Rendu({ resultat, nomFichier, texte }: { resultat: Resul
         {/* Téléchargement */}
         <div className="rounded-2xl bg-papier p-5">
           <label className="block">
-            <span className="etiquette">Télécharger · format</span>
+            <span className="etiquette">Télécharger : choisis le format</span>
             <select value={format} onChange={(e) => choisirFormat(e.target.value as Format)} className="champ mt-2 bg-white">
               {FORMATS.map((g) => (
                 <optgroup key={g.groupe} label={g.groupe}>

@@ -14,9 +14,8 @@ Abonne-toi pour d'autres astuces chaque semaine.`;
 function Quota({ restants }: { restants: number | null }) {
   if (restants === null) return null;
   return (
-    <span className={`font-mono text-xs ${restants === 0 ? "text-signal" : "text-gris"}`} aria-live="polite">
-      {"●".repeat(restants)}
-      {"○".repeat(3 - restants)} {restants} essai{restants > 1 ? "s" : ""} restant{restants > 1 ? "s" : ""} sur 3
+    <span className={`text-sm ${restants === 0 ? "font-semibold text-signal" : "text-gris"}`} aria-live="polite">
+      {restants === 0 ? "Plus d'essai pour cet outil" : `Il te reste ${restants} essai${restants > 1 ? "s" : ""} sur 3`}
     </span>
   );
 }
@@ -65,7 +64,7 @@ function ChoixVoix({ voix, setVoix, debit, setDebit }: { voix: string; setVoix: 
           <select value={voix} onChange={(e) => setVoix(e.target.value)} aria-labelledby="etiquette-voix" className="champ">
             {VOIX.map((v) => (
               <option key={v.id} value={v.id}>
-                {v.nom} · {v.detail}
+                {v.nom} ({v.detail.replaceAll(" · ", ", ")})
               </option>
             ))}
           </select>
@@ -170,7 +169,8 @@ export default function Outils() {
       {onglet === "voix" ? (
         <div className="mt-6 flex flex-col gap-5">
           <label className="block">
-            <span className="etiquette">Ton texte · une ligne vide = un nouveau segment</span>
+            <span className="etiquette">Ton texte</span>
+            <span className="text-xs text-gris">Laisse une ligne vide pour faire une petite pause.</span>
             <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={7} maxLength={2500} className="champ mt-2 resize-y leading-relaxed" />
             <span className="mt-1 block text-right font-mono text-xs text-gris">{texte.length} / 2500</span>
           </label>
@@ -186,8 +186,8 @@ export default function Outils() {
       ) : (
         <div className="mt-6 flex flex-col gap-5">
           <p className="max-w-2xl text-gris">
-            Dépose ton audio : la voix est remplacée par celle que tu choisis, et tu récupères les sous-titres avec. Plusieurs voix dans ton fichier ? Le
-            résultat n&apos;en garde <strong className="text-encre">qu&apos;une seule</strong>.
+            Envoie ton audio. La voix est remplacée par celle que tu choisis, et tu as les sous-titres en plus. S&apos;il y a plusieurs voix dans ton
+            fichier, il n&apos;en reste <strong className="text-encre">qu&apos;une</strong> à la fin.
           </p>
 
           <div
@@ -207,7 +207,7 @@ export default function Outils() {
             ) : (
               <>
                 <p className="font-semibold">Dépose ton fichier audio ici</p>
-                <p className="text-sm text-gris">ou clique pour le choisir · MP3, WAV, M4A, MP4 · 3 minutes max</p>
+                <p className="text-sm text-gris">ou clique pour le choisir (MP3, WAV, M4A ou MP4, 3 minutes maximum)</p>
               </>
             )}
             <input ref={choix} type="file" accept="audio/*,video/mp4" hidden onChange={(e) => choisirFichier(e.target.files?.[0])} />
@@ -231,7 +231,9 @@ export default function Outils() {
 
       {resultats[onglet] && (
         <div ref={sortie} className="mt-10 border-t-[1.5px] border-encre pt-8">
-          <p className="etiquette mb-6">Résultat · {resultats[onglet]!.duree.toFixed(1)} s · {resultats[onglet]!.mots.length} mots synchronisés</p>
+          <p className="mb-6 text-lg font-semibold">
+            Résultat : {resultats[onglet]!.duree.toFixed(1)} secondes, {resultats[onglet]!.mots.length} mots
+          </p>
           {onglet === "changer" && reconnu && (
             <details className="mb-6 rounded-2xl bg-papier p-4">
               <summary className="cursor-pointer text-sm font-semibold">Un mot mal compris ? Corrige le texte</summary>

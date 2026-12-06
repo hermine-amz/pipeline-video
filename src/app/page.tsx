@@ -3,76 +3,68 @@ import Outils from "@/components/Outils";
 const GITHUB = "https://github.com/hermine-amz/pipeline-video";
 
 const ETAPES = [
-  { n: "01", nom: "La voix", texte: "Ton texte est lu par une voix neuronale, segment par segment. Chaque mot est horodaté au moment exact où il est prononcé.", couleur: "var(--color-piste-2)" },
-  { n: "02", nom: "Les sous-titres", texte: "Les mots sont regroupés en lignes courtes, coupées aux pauses. Le mot dit s'allume, dans la forme et la couleur que tu choisis.", couleur: "var(--color-piste-1)" },
-  { n: "03", nom: "Le changement de voix", texte: "Ton audio est d'abord écouté par Whisper, directement dans ton navigateur, puis relu par la nouvelle voix. Plusieurs voix au départ, une seule à l'arrivée.", couleur: "var(--color-piste-3)" },
-  { n: "04", nom: "L'export", texte: "MP3, sous-titres ASS, SRT ou VTT, ou une vidéo verticale sous-titrée, avec fond ou transparente pour la poser sur tes propres images.", couleur: "var(--color-signal)" },
+  { nom: "La voix", texte: "Une voix de synthèse lit ton texte. Le site note le moment exact où chaque mot est dit." },
+  { nom: "Les sous-titres", texte: "Le texte est coupé en petites lignes. Le mot que tu entends change de couleur. Tu choisis le style et la couleur." },
+  { nom: "Changer la voix", texte: "Le site écoute ton audio et écrit ce qui est dit. Ensuite, la voix que tu as choisie relit ce texte. Ton fichier reste sur ton ordinateur." },
+  { nom: "Télécharger", texte: "Tu prends ce dont tu as besoin : la voix seule, les sous-titres seuls, ou une vidéo avec les sous-titres, avec ou sans fond." },
 ];
 
 export default function Accueil() {
   return (
     <div className="mx-auto max-w-[1120px] px-6">
-      <nav className="flex items-center justify-between py-6 font-mono text-[13px]" aria-label="Navigation">
-        <a href="#" className="flex items-center gap-2.5 font-medium">
+      <nav className="flex items-center justify-between py-6 text-sm" aria-label="Navigation">
+        <a href="#" className="flex items-center gap-2.5 font-semibold">
           <span className="rec size-2.5 rounded-full bg-signal" aria-hidden="true" />
-          studio voix off
+          Studio voix off
         </a>
         <div className="flex gap-5">
-          <a href="#studio" className="hover:text-signal">Studio</a>
           <a href="#comment" className="hover:text-signal">Comment ça marche</a>
-          <a href={GITHUB} className="hover:text-signal">GitHub ↗</a>
+          <a href={GITHUB} className="hover:text-signal">Code source</a>
         </div>
       </nav>
 
-      <header className="pb-14 pt-10">
-        <p className="etiquette">Studio voix off · gratuit · sans compte</p>
-        <h1 className="mt-4 max-w-4xl font-serif text-[clamp(48px,7.5vw,96px)] leading-[.95] tracking-[-.02em]">
-          Ton texte entre. <em className="text-signal">Ta voix off</em> et tes sous-titres sortent.
+      <header className="pb-12 pt-8">
+        <h1 className="max-w-3xl font-serif text-[clamp(42px,6vw,76px)] leading-[1.02] tracking-[-.01em]">
+          Une voix off et des sous-titres pour tes vidéos.
         </h1>
-        <p className="mt-6 max-w-2xl text-xl text-gris">
-          Choisis une voix et la forme des sous-titres (Reels, karaoké, classique…) : tu récupères le MP3 et des sous-titres synchronisés au mot près,
-          prêts pour CapCut ou Premiere. Tu as déjà un audio ? Le changeur de voix le fait relire par une autre voix.
+        <p className="mt-5 max-w-2xl text-lg text-gris">
+          Écris ton texte, choisis une voix, et récupère l&apos;audio avec les sous-titres déjà calés sur la voix. Tu as déjà un enregistrement ? Tu
+          peux aussi changer la voix. C&apos;est gratuit et sans compte.
         </p>
       </header>
 
       <section id="studio" className="scroll-mt-6">
         <Outils />
-        <p className="mt-3 text-center font-mono text-xs text-gris">3 essais par outil et par personne, pour garder le service gratuit.</p>
+        <p className="mt-3 text-center text-sm text-gris">Tu as 3 essais par outil, pour que le site reste gratuit.</p>
       </section>
 
-      <section id="comment" className="scroll-mt-6 py-24">
-        <p className="etiquette">Comment ça marche</p>
-        <h2 className="titre mt-4">Quatre étapes, au mot près.</h2>
-        <div className="mt-12 border-t-[1.5px] border-encre">
-          {ETAPES.map((e) => (
-            <div key={e.n} className="grid grid-cols-[44px_1fr] items-start gap-6 border-b border-trait py-6 md:grid-cols-[70px_260px_1fr]">
-              <span className="pt-1.5 font-mono text-[13px] text-gris">{e.n}</span>
-              <div>
-                <h3 className="text-[22px] font-semibold">{e.nom}</h3>
-                <span className="mt-3 block h-2.5 w-3/4 rounded" style={{ background: e.couleur }} />
-              </div>
-              <p className="col-start-2 text-gris md:col-start-3">{e.texte}</p>
-            </div>
+      <section id="comment" className="scroll-mt-6 py-20">
+        <h2 className="font-serif text-4xl sm:text-5xl">Comment ça marche</h2>
+        <ol className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          {ETAPES.map((e, i) => (
+            <li key={e.nom} className="border-t-[1.5px] border-encre pt-4">
+              <h3 className="text-lg font-semibold">
+                {i + 1}. {e.nom}
+              </h3>
+              <p className="mt-2 text-gris">{e.texte}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      <section className="pb-20">
-        <div className="flex flex-wrap items-center justify-between gap-8 rounded-[28px] bg-encre p-9 text-papier sm:p-14">
-          <div>
-            <h2 className="titre">Le code est ouvert.</h2>
-            <p className="mt-3 font-mono text-sm text-[#b9b3a8]">Next.js · Python · edge-tts · Whisper (transformers.js)</p>
-          </div>
-          <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full bg-signal px-5 py-3 font-semibold text-white transition hover:-translate-y-0.5">
-            Code source sur GitHub ↗
-          </a>
-        </div>
-      </section>
-
-      <footer className="flex flex-wrap justify-between gap-3 pb-14 font-mono text-[13px] text-gris">
-        <span>Voix : synthèse neuronale Microsoft Edge · Reconnaissance vocale : Whisper.</span>
+      <footer className="flex flex-wrap justify-between gap-3 border-t border-trait py-8 text-sm text-gris">
         <span>
-          Conçu et développé par <a href="https://hermine-portfolio.vercel.app" className="underline">Hermine Amouzoun</a>
+          Voix de Microsoft Edge, reconnaissance vocale avec Whisper. Le code est sur{" "}
+          <a href={GITHUB} className="underline underline-offset-4">
+            GitHub
+          </a>
+          .
+        </span>
+        <span>
+          Fait par{" "}
+          <a href="https://hermine-portfolio.vercel.app" className="underline underline-offset-4">
+            Hermine Amouzoun
+          </a>
         </span>
       </footer>
     </div>
