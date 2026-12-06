@@ -1,0 +1,5 @@
+anthropic>=0.70
+edge-tts>=7.0
+faster-whisper>=1.1
+numpy
+pillow>=10
