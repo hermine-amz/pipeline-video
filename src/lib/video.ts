@@ -3,6 +3,7 @@
  * dessiné image par image pendant que la voix est jouée, et MediaRecorder enregistre les deux.
  * Sans fond, le canvas reste transparent et l'enregistrement WebM (VP8) garde la transparence.
  */
+import type { Cadrage } from "./cadrages";
 import type { Ligne, Style } from "./soustitres";
 
 export type Fond = { nom: string; haut: string; bas: string };
@@ -14,14 +15,15 @@ export const FONDS: Fond[] = [
   { nom: "Papier", haut: "#f4f1ea", bas: "#d8d0c0" },
 ];
 
-const L = 1080, H = 1920, IPS = 30;
+const IPS = 30;
 
 const GRAISSE = { reels: 800, karaoke: 700, classique: 600, minimal: 500 } as const;
 
 /** Dessine la ligne de sous-titres affichée à l'instant t. Même rendu que l'aperçu à l'écran. */
-export function dessiner(ctx: CanvasRenderingContext2D, ligne: Ligne | undefined, t: number, s: Style, police: string) {
+export function dessiner(ctx: CanvasRenderingContext2D, ligne: Ligne | undefined, t: number, s: Style, police: string, cadrage: Cadrage) {
   if (!ligne) return;
-  const taille = (s.taille / 100) * H;
+  const { l: L, h: H } = cadrage;
+  const taille = s.taille * cadrage.echelle;
   ctx.font = `${GRAISSE[s.forme]} ${taille}px ${police}`;
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
@@ -109,6 +111,7 @@ export async function exporterVideo(opts: {
   style: Style;
   fond: Fond | null; // null = transparent
   format: FormatVideo;
+  cadrage: Cadrage;
   onProgres: (pourcent: number) => void;
 }): Promise<Blob> {
   const mime = mimeVideo(opts.format, opts.fond === null);
@@ -116,6 +119,7 @@ export async function exporterVideo(opts: {
   const police = getComputedStyle(document.body).fontFamily;
   await document.fonts.ready;
 
+  const { l: L, h: H } = opts.cadrage;
   const canvas = Object.assign(document.createElement("canvas"), { width: L, height: H });
   const ctx = canvas.getContext("2d", { alpha: opts.fond === null })!;
   const peindre = (t: number) => {
@@ -127,7 +131,7 @@ export async function exporterVideo(opts: {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, L, H);
     }
-    dessiner(ctx, opts.lignes.find((l) => t >= l.debut && t < l.fin), t, opts.style, police);
+    dessiner(ctx, opts.lignes.find((l) => t >= l.debut && t < l.fin), t, opts.style, police, opts.cadrage);
   };
 
   const audio = new AudioContext();

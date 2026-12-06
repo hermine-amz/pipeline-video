@@ -1,3 +1,4 @@
+import type { Cadrage } from "./cadrages";
 import type { Mot, Resultat } from "./voix";
 
 export type Forme = "reels" | "karaoke" | "classique" | "minimal";
@@ -62,27 +63,28 @@ export function versVTT(ls: Ligne[], s: Style): string {
 }
 
 /** ASS : garde la forme choisie (couleurs, position, mot surligné ou karaoké) pour CapCut, Premiere, FFmpeg… */
-export function versASS(ls: Ligne[], s: Style): string {
+export function versASS(ls: Ligne[], s: Style, cadrage: Cadrage): string {
   const bgr = (hex: string) => `&H00${hex.slice(5, 7)}${hex.slice(3, 5)}${hex.slice(1, 3)}`.toUpperCase();
   const t = (x: number) => {
     const cs = Math.round(x * 100);
     return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, "0")}:${String(Math.floor(cs / 100) % 60).padStart(2, "0")}.${String(cs % 100).padStart(2, "0")}`;
   };
   const alignement = { haut: 8, milieu: 5, bas: 2 }[s.position];
-  const taille = Math.round((s.taille / 100) * 1920);
+  const taille = Math.round(s.taille * cadrage.echelle);
+  const margeV = Math.round(cadrage.h * 0.115);
   const gras = s.forme === "reels" ? -1 : 0;
   const bordure = s.forme === "classique" ? 3 : 1; // 3 = bandeau opaque
   const contour = s.forme === "minimal" ? 0 : s.forme === "classique" ? 18 : 6;
   const fond = s.forme === "classique" ? "&H70000000" : "&H64000000";
   const entete = `[Script Info]
 ScriptType: v4.00+
-PlayResX: 1080
-PlayResY: 1920
+PlayResX: ${cadrage.l}
+PlayResY: ${cadrage.h}
 WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Principal,Arial,${taille},&H00FFFFFF,${bgr(s.couleur)},${s.forme === "classique" ? "&H70000000" : "&H00141414"},${fond},${gras},0,0,0,100,100,0,0,${bordure},${contour},0,${alignement},80,80,220,1
+Style: Principal,Arial,${taille},&H00FFFFFF,${bgr(s.couleur)},${s.forme === "classique" ? "&H70000000" : "&H00141414"},${fond},${gras},0,0,0,100,100,0,0,${bordure},${contour},0,${alignement},80,80,${margeV},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

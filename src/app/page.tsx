@@ -53,12 +53,16 @@ export default function Accueil() {
       </section>
 
       <footer className="flex flex-wrap justify-between gap-3 border-t border-trait py-8 text-sm text-gris">
-        <span>
+        <span className="max-w-xl">
           Voix de Microsoft Edge, reconnaissance vocale avec Whisper. Le code est sur{" "}
           <a href={GITHUB} className="underline underline-offset-4">
             GitHub
           </a>
           .
+          <span className="mt-1 block text-xs text-gris/80">
+            Ce site n&apos;utilise que des outils gratuits. Certains mots peuvent donc être mal compris ou mal prononcés : relis le texte avant de
+            l&apos;utiliser.
+          </span>
         </span>
         <span>
           Fait par{" "}

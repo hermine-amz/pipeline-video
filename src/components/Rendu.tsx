@@ -5,6 +5,7 @@ import { FORMES, lignes, STYLE_DEFAUT, versASS, versSRT, versVTT, type Style } f
 import { exporterVideo, FONDS, mimeVideo, type Fond, type FormatVideo } from "@/lib/video";
 import type { Resultat } from "@/lib/voix";
 import { mp3VersWav } from "@/lib/wav";
+import { CADRAGES, type Cadrage } from "@/lib/cadrages";
 import ChoixCouleur from "./ChoixCouleur";
 
 const COULEURS = ["#FFD27A", "#FF5A1F", "#7CF2C8", "#8EC5FF", "#F7A8D8", "#FFFFFF"];
@@ -14,7 +15,7 @@ const degrade = (f: Fond) => `linear-gradient(160deg,${f.haut},${f.bas})`;
 type Format = "mp3" | "wav" | "ass" | "srt" | "vtt" | "txt" | FormatVideo;
 const FORMATS: { groupe: string; options: { id: Format; nom: string; aide: string }[] }[] = [
   {
-    groupe: "Vidéo sous-titrée (1080×1920, avec la voix)",
+    groupe: "Vidéo sous-titrée (avec la voix, au format choisi)",
     options: [
       { id: "mp4", nom: "Vidéo MP4", aide: "Le format le plus compatible : Instagram, TikTok, WhatsApp, CapCut. Toujours avec fond." },
       { id: "webm", nom: "Vidéo WebM", aide: "Un format plus léger. C'est le seul qui peut être transparent : choisis « Sans fond » pour mettre les sous-titres sur tes propres images." },
@@ -51,6 +52,7 @@ export default function Rendu({ resultat, nomFichier, texte }: { resultat: Resul
   const [fond, setFond] = useState<Fond>(FONDS[0]);
   const [avecFond, setAvecFond] = useState(true);
   const [format, setFormat] = useState<Format>("mp4");
+  const [cadrage, setCadrage] = useState<Cadrage>(CADRAGES[0]);
   const [temps, setTemps] = useState(0);
   const [export_, setExport] = useState<number | null>(null);
   const [erreur, setErreur] = useState("");
@@ -80,6 +82,7 @@ export default function Rendu({ resultat, nomFichier, texte }: { resultat: Resul
   const maj = (k: keyof Style, v: Style[keyof Style]) => setStyle((s) => ({ ...s, [k]: v }));
   const choisirForme = (id: Style["forme"]) => setStyle((s) => ({ ...s, ...FORMES.find((f) => f.id === id)!.defaut, forme: id }));
 
+  const paysage = cadrage.l > cadrage.h;
   const video = format === "mp4" || format === "webm";
   const transparent = video && !avecFond;
   const choisirFormat = (f: Format) => {
@@ -97,13 +100,13 @@ export default function Rendu({ resultat, nomFichier, texte }: { resultat: Resul
     try {
       if (format === "mp3") return telecharger(`${nomFichier}.mp3`, mp3, "audio/mpeg");
       if (format === "wav") return telecharger(`${nomFichier}.wav`, await mp3VersWav(mp3), "audio/wav");
-      if (format === "ass") return telecharger(`${nomFichier}.ass`, versASS(ls, style), "text/plain");
+      if (format === "ass") return telecharger(`${nomFichier}.ass`, versASS(ls, style, cadrage), "text/plain");
       if (format === "srt") return telecharger(`${nomFichier}.srt`, versSRT(ls, style), "text/plain");
       if (format === "vtt") return telecharger(`${nomFichier}.vtt`, versVTT(ls, style), "text/vtt");
       if (format === "txt") return telecharger(`${nomFichier}.txt`, texte.trim() + "\n", "text/plain");
       setExport(0);
-      const blob = await exporterVideo({ mp3, lignes: ls, style, fond: avecFond ? fond : null, format, onProgres: setExport });
-      telecharger(`${nomFichier}-${avecFond ? "avec-fond" : "sans-fond"}.${format}`, blob, blob.type);
+      const blob = await exporterVideo({ mp3, lignes: ls, style, fond: avecFond ? fond : null, format, cadrage, onProgres: setExport });
+      telecharger(`${nomFichier}-${cadrage.id.replace(":", "x")}-${avecFond ? "avec-fond" : "sans-fond"}.${format}`, blob, blob.type);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Le téléchargement a échoué.");
     } finally {
@@ -120,11 +123,14 @@ export default function Rendu({ resultat, nomFichier, texte }: { resultat: Resul
   }[style.forme];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
-      {/* Aperçu 9:16 */}
-      <div className="mx-auto w-full max-w-[300px]">
-        <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] border-[8px] border-encre shadow-2xl" style={{ background: transparent ? DAMIER : degrade(fond) }}>
-          <div className={`absolute inset-x-4 ${position} text-center leading-tight text-white`} style={{ fontSize: `${style.taille * 5.3}px` }}>
+    <div className={`grid gap-8 ${paysage ? "" : "lg:grid-cols-[300px_1fr]"}`}>
+      {/* Aperçu au format choisi */}
+      <div className={`mx-auto w-full ${paysage ? "max-w-[620px]" : cadrage.id === "9:16" ? "max-w-[300px]" : "max-w-[340px]"}`}>
+        <div
+          className="relative overflow-hidden rounded-[22px] border-[6px] border-encre shadow-2xl [container-type:inline-size]"
+          style={{ aspectRatio: `${cadrage.l} / ${cadrage.h}`, background: transparent ? DAMIER : degrade(fond) }}
+        >
+          <div className={`absolute inset-x-[7%] ${position} text-center leading-tight text-white`} style={{ fontSize: `${((style.taille * cadrage.echelle) / cadrage.l) * 100}cqw` }}>
             {ligne && (
               <span className={`inline ${formeCss}`}>
                 {ligne.mots.map((m, i) => {
@@ -147,6 +153,25 @@ export default function Rendu({ resultat, nomFichier, texte }: { resultat: Resul
 
       {/* Réglages */}
       <div className="flex flex-col gap-6">
+        <fieldset>
+          <legend className="etiquette">Format de l&apos;image</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {CADRAGES.map((c) => {
+              const actif = c.id === cadrage.id;
+              const echelle = 26 / Math.max(c.l, c.h);
+              return (
+                <button key={c.id} onClick={() => setCadrage(c)} aria-pressed={actif} className={`flex flex-col gap-2 rounded-2xl border-[1.5px] p-3 text-left transition ${actif ? "border-encre bg-encre text-papier" : "border-trait hover:border-encre"}`}>
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true" className={`inline-block rounded-[3px] border-2 ${actif ? "border-papier" : "border-encre"}`} style={{ width: c.l * echelle, height: c.h * echelle }} />
+                    <span className="font-semibold">{c.id}</span>
+                  </span>
+                  <span className={`text-xs leading-snug ${actif ? "text-papier/75" : "text-gris"}`}>{c.reseaux}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
         <fieldset>
           <legend className="etiquette">Forme des sous-titres</legend>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">

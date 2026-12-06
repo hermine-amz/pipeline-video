@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Rendu from "./Rendu";
 import { genererVoix, lireQuota, VOIX, type Outil, type Resultat } from "@/lib/voix";
-import { transcrire } from "@/lib/whisper";
+import { prechauffer, transcrire } from "@/lib/whisper";
 
 const EXEMPLE = `Tu perds des heures à monter tes vidéos ? Voici une astuce simple.
 
@@ -133,7 +133,11 @@ export default function Outils() {
       if (!t) {
         setEtape("Écoute de ton fichier…");
         t = await transcrire(fichier, langue, (p) =>
-          setEtape(p.etape === "modele" ? `Préparation de la reconnaissance vocale (une seule fois) : ${p.pourcent ?? 0} %` : "Écoute de ton fichier…"),
+          setEtape(
+            p.etape === "modele"
+              ? `Préparation de la reconnaissance vocale (une seule fois) : ${p.pourcent} %`
+              : `Écoute de ton fichier (environ ${p.secondes} s)…`,
+          ),
         );
         if (!t) throw new Error("Aucune parole n'a été détectée dans ce fichier.");
         if (t.length > 2500) throw new Error("Ton fichier contient trop de texte (2 500 caractères maximum). Coupe-le un peu et réessaie.");
@@ -158,7 +162,11 @@ export default function Outils() {
               ["changer", "Changer la voix", "Changer la voix"],
             ] as const
           ).map(([id, nom, court]) => (
-            <button key={id} role="tab" aria-selected={onglet === id} onClick={() => { setOnglet(id); setErreur(""); }} className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition sm:px-4 ${onglet === id ? "bg-encre text-papier" : "hover:bg-papier-2"}`}>
+            <button key={id} role="tab" aria-selected={onglet === id} onClick={() => {
+              setOnglet(id);
+              setErreur("");
+              if (id === "changer") prechauffer(); // le modèle se télécharge pendant que la personne choisit son fichier
+            }} className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition sm:px-4 ${onglet === id ? "bg-encre text-papier" : "hover:bg-papier-2"}`}>
               <span className="sm:hidden">{court}</span>
               <span className="hidden sm:inline">{nom}</span>
             </button>
