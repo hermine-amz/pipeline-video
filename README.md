@@ -1,84 +1,45 @@
-# Pipeline « fiche produit → vidéo »
+# Studio voix off & sous-titres
 
-Une fiche produit (JSON) entre, une vidéo verticale 9:16 prête à publier sort : script, voix off,
-sous-titres synchronisés au mot près et montage, sans ouvrir de logiciel de montage.
+Un texte entre, une voix off et des sous-titres synchronisés au mot près sortent, dans la forme de ton choix.
+Un changeur de voix fait relire un audio existant par une autre voix.
 
-**Studio en ligne : https://pipeline-video-mu.vercel.app** (voix off, sous-titres stylés, changeur de voix)
+**En ligne : https://pipeline-video-mu.vercel.app** (gratuit, sans compte, 3 essais par outil)
 
-## Le studio web
+## Ce que fait le studio
 
-Une interface Next.js qui expose les étapes voix + sous-titres du pipeline, sans installation :
+- **Texte → voix off + sous-titres** : 15 voix neuronales (France, Québec, Belgique, Suisse, anglais), vitesse réglable,
+  minutage de chaque mot.
+- **4 formes de sous-titres** : Reels (le mot dit s'allume), karaoké, classique (bandeau), minimal. Position, couleur,
+  taille, mots par ligne, majuscules, avec un aperçu 9:16 synchronisé sur la voix.
+- **Changer la voix** : on dépose un fichier audio (même avec plusieurs voix). Whisper le transcrit **dans le navigateur**,
+  puis le texte est relu par la voix choisie. Le texte reconnu peut être corrigé.
+- **Exports** : MP3, sous-titres ASS (garde la forme choisie), SRT, VTT, et une vidéo verticale 1080×1920 sous-titrée,
+  **avec fond** (MP4) ou **sans fond** (WebM transparent, à poser sur ses propres images).
+- **3 essais par outil et par personne**, suivis par un cookie signé HMAC côté serveur.
 
-- **Texte → voix off + sous-titres** : 15 voix neuronales, vitesse réglable ; minutage de chaque mot ;
-  4 formes de sous-titres (Reels, karaoké, classique, minimal) avec aperçu 9:16 synchronisé ;
-  export MP3, ASS (garde la forme), SRT, VTT.
-- **Changer la voix** : on dépose plusieurs segments audio (voix différentes), Whisper les transcrit
-  **dans le navigateur** (transformers.js), on corrige le texte, puis tout est recollé et relu par une seule voix.
-- **3 essais par outil et par personne** (cookie signé HMAC côté serveur).
+## Architecture
 
 | Fichier | Rôle |
 |---|---|
-| `api/voix.py` | Fonction serverless Python (Vercel) : synthèse edge-tts segment par segment, concaténation MP3, horodatage des mots, quota. |
-| `src/lib/soustitres.ts` | Découpage en lignes et exports SRT / VTT / ASS (`\c` mot actif, `\kf` karaoké). |
-| `src/lib/whisper.ts` | Whisper dans le navigateur : l'audio ne quitte pas l'ordinateur du visiteur. |
-
-Lancer en local : `pip install -r requirements.txt`, `python scripts/dev_api.py` puis `npm install && npm run dev`.
-
-## Le pipeline complet (ligne de commande)
-
-```
-python -m pipeline exemples/aube/produit.json
-[1/5] Écriture du script…        5 scènes
-[2/5] Voix off…                  durée totale : 26.7 s
-[3/5] Sous-titres (Whisper)…     66 mots synchronisés
-[4/5] Visuels…
-[5/5] Montage…
-Vidéo prête : sorties/aube.mp4  (74 s)
-```
-
-## Les 5 étapes
-
-| Étape | Module | Ce qui se passe |
-|---|---|---|
-| 1. Script | `pipeline/script.py` | Claude rédige 4 à 6 scènes (accroche → bénéfices → appel à l'action) en sortie JSON structurée. Sans clé API, un script est construit à partir des champs de la fiche : le pipeline marche toujours. |
-| 2. Voix off | `pipeline/voix.py` | Une piste par scène (edge-tts), pour caler chaque image exactement sur sa phrase. Les pistes sont assemblées avec FFmpeg. |
-| 3. Sous-titres | `pipeline/soustitres.py` | Whisper (faster-whisper, en local) transcrit l'audio **réellement produit** avec l'horodatage de chaque mot. Sous-titres ASS par groupes de 3 mots, mot prononcé en couleur. |
-| 4. Visuels | `pipeline/visuels.py` | Pillow compose une image 1080×1920 par scène : dégradé aux couleurs de la marque, produit avec ombre portée, titre, progression. |
-| 5. Montage | `pipeline/montage.py` | FFmpeg : zoom lent sur chaque plan, fondus enchaînés, voix, musique optionnelle baissée sous la voix (sidechain), sous-titres incrustés, export H.264/AAC. |
+| `api/voix.py` | Fonction serverless Python (Vercel) : synthèse edge-tts segment par segment, concaténation MP3 sans réencodage, horodatage des mots, quota. |
+| `src/lib/soustitres.ts` | Découpage en lignes (nombre de mots, pauses, segments) et exports SRT / VTT / ASS (`\c` mot actif, `\kf` karaoké). |
+| `src/lib/video.ts` | Rendu canvas des sous-titres + MediaRecorder : vidéo avec fond ou transparente, voix incluse. |
+| `src/lib/whisper.ts` | Whisper (transformers.js) dans le navigateur : l'audio du visiteur ne quitte pas son ordinateur. |
 
 ## Choix techniques
 
-- **Transcrire au lieu de réutiliser le texte du script** : la voix de synthèse ne lit jamais au même rythme d'une phrase à l'autre. Whisper donne le minutage réel de chaque mot, donc des sous-titres qui ne décrochent pas.
-- **Une piste audio par scène** : la durée de chaque plan vidéo est celle de sa phrase (mesurée avec `ffprobe`), plus un court silence.
-- **Toujours un résultat** : si l'API Claude ou une voix échoue, le pipeline bascule sur un script de secours ou une autre voix au lieu de s'arrêter.
-- **Audio décodé avec FFmpeg** avant Whisper, pour ne pas dépendre de la version de PyAV installée.
+- **Minutage fourni par la synthèse** : edge-tts renvoie la position de chaque mot, donc les sous-titres ne décrochent pas.
+- **MP3 recollés sans réencodage** : toutes les pistes ont le même format (48 kb/s CBR), la durée se calcule exactement à partir de la taille.
+- **Transcription côté client** : pas de serveur GPU à payer, et la confidentialité de l'audio est garantie.
+- **Un essai raté n'est pas décompté** si le service de synthèse ne répond pas.
 
-## Installation
-
-Prérequis : Python 3.10+ et [FFmpeg](https://ffmpeg.org/) dans le PATH.
+## Lancer en local
 
 ```bash
-pip install -r requirements-pipeline.txt
-python exemples/aube/dessiner_gourde.py   # crée le visuel de l'exemple
-python -m pipeline exemples/aube/produit.json
+pip install -r requirements.txt
+python scripts/dev_api.py      # API sur http://127.0.0.1:8001
+npm install && npm run dev     # site sur http://localhost:3000
 ```
-
-Pour que Claude écrive le script : `export ANTHROPIC_API_KEY=...` (sinon, ou avec `--sans-ia`, le script de secours est utilisé).
-
-Options : `--voix fr-FR-HenriNeural`, `--whisper small|medium`, `--garder` (garde les fichiers intermédiaires), `-o sortie.mp4`.
-
-## Format de la fiche produit
-
-Voir [`exemples/aube/produit.json`](exemples/aube/produit.json) : nom, marque, prix, accroche, bénéfices, appel à l'action,
-couleurs de la marque, images du produit (PNG détourés) et musique optionnelle.
-
-> L'exemple « Aube » est un produit fictif créé pour la démonstration.
-
-## Pistes d'amélioration
-
-- Formats 1:1 et 16:9 à partir de la même fiche.
-- Plusieurs variantes d'accroche générées d'un coup pour des tests A/B.
-- Traitement par lot d'un catalogue entier (CSV).
 
 ---
 

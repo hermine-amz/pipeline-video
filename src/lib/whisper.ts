@@ -5,6 +5,7 @@
 
 const BIBLIOTHEQUE = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 const MODELE = "onnx-community/whisper-base";
+export const DUREE_MAX = 180; // secondes
 
 type Transcripteur = (audio: Float32Array, options: Record<string, unknown>) => Promise<{ text: string } | { text: string }[]>;
 type Progression = (etat: { etape: "modele" | "transcription"; pourcent?: number }) => void;
@@ -51,6 +52,7 @@ export async function transcrire(fichier: File, langue: string, onProgres: Progr
   const asr = await charger(onProgres);
   onProgres({ etape: "transcription" });
   const audio = await decoder(fichier);
+  if (audio.length > 16000 * DUREE_MAX) throw new Error(`Ton fichier dépasse ${DUREE_MAX / 60} minutes. Coupe-le un peu et réessaie.`);
   const r = await asr(audio, { language: langue, task: "transcribe", chunk_length_s: 30, stride_length_s: 5 });
   return (Array.isArray(r) ? r.map((x) => x.text).join(" ") : r.text).replace(/\s+/g, " ").trim();
 }
