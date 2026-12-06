@@ -56,7 +56,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Mot,{police},78,&H00FFFFFF,&H00FFFFFF,&H00301A2C,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,80,80,250,1
+Style: Mot,{police},78,&H00FFFFFF,&H00FFFFFF,&H00121A2D,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,80,80,250,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

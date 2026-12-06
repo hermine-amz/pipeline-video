@@ -17,7 +17,7 @@ degrade = Image.new("RGBA", (W, H))
 gd = ImageDraw.Draw(degrade)
 for x in range(W):
     t = abs((x - 230) / 260)
-    c = (int(122 + 60 * (1 - t)), int(58 + 40 * (1 - t)), int(110 + 50 * (1 - t)), 255)
+    c = (int(206 + 44 * (1 - t)), int(92 + 58 * (1 - t)), int(58 + 40 * (1 - t)), 255)
     gd.line([(x, 0), (x, H)], fill=c)
 img.paste(degrade, (0, 0), masque)
 
@@ -28,13 +28,13 @@ img = Image.alpha_composite(img, reflet.filter(ImageFilter.GaussianBlur(6)))
 d = ImageDraw.Draw(img)
 
 # Col et bouchon
-d.rounded_rectangle((200, 190, 400, 290), radius=30, fill=(230, 214, 226, 255))
-d.rounded_rectangle((180, 60, 420, 210), radius=46, fill=(52, 30, 48, 255))
-d.ellipse((250, 0, 350, 100), outline=(52, 30, 48, 255), width=22)
+d.rounded_rectangle((200, 190, 400, 290), radius=30, fill=(250, 228, 210, 255))
+d.rounded_rectangle((180, 60, 420, 210), radius=46, fill=(44, 30, 26, 255))
+d.ellipse((250, 0, 350, 100), outline=(44, 30, 26, 255), width=22)
 
 # Étiquette
-d.rounded_rectangle((180, 640, 420, 760), radius=24, fill=(248, 240, 246, 235))
-d.text((300, 700), "AUBE", fill=(154, 79, 140, 255), anchor="mm", font_size=64)
+d.rounded_rectangle((180, 640, 420, 760), radius=24, fill=(255, 246, 236, 235))
+d.text((300, 700), "AUBE", fill=(214, 88, 52, 255), anchor="mm", font_size=64)
 
 img.save(Path(__file__).with_name("gourde.png"))
 print("gourde.png créée")

@@ -56,9 +56,9 @@ def _couper_lignes(texte: str, fnt: ImageFont.FreeTypeFont, largeur: int, d: Ima
 
 def composer_scene(scene: dict, produit: dict, image_produit: Path | None, sortie: Path, index: int, total: int) -> Path:
     couleurs = produit.get("couleurs", {})
-    fond = degrade(couleurs.get("fond_haut", "#F7EEF5"), couleurs.get("fond_bas", "#E6CFE1"))
-    accent = couleurs.get("accent", "#9A4F8C")
-    texte_c = couleurs.get("texte", "#2B1A28")
+    fond = degrade(couleurs.get("fond_haut", "#F6F6F4"), couleurs.get("fond_bas", "#DCDCD8"))
+    accent = couleurs.get("accent", "#3A3A3A")
+    texte_c = couleurs.get("texte", "#1A1A1A")
 
     # Halo doux derrière le produit
     halo = Image.new("RGBA", (L, H), (0, 0, 0, 0))

@@ -61,7 +61,7 @@ def main() -> int:
 
     etape(3, "Sous-titres (Whisper)")
     mots = transcrire(voix, args.whisper)
-    accent = produit.get("couleurs", {}).get("soustitre_actif", "#F6C6EC")
+    accent = produit.get("couleurs", {}).get("soustitre_actif", "#FFD27A")
     ass = ecrire_ass(mots, travail / "soustitres.ass", accent)
     print(f"      {len(mots)} mots synchronisés")
 
