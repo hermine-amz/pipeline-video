@@ -151,15 +151,16 @@ export default function Outils() {
   return (
     <div className="rounded-[32px] border-[1.5px] border-encre bg-white p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex gap-1 rounded-full bg-papier p-1" role="tablist">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-papier p-1 sm:flex sm:w-auto" role="tablist">
           {(
             [
-              ["voix", "Texte → voix off + sous-titres"],
-              ["changer", "Changer la voix"],
+              ["voix", "Texte → voix off + sous-titres", "Texte → voix"],
+              ["changer", "Changer la voix", "Changer la voix"],
             ] as const
-          ).map(([id, nom]) => (
-            <button key={id} role="tab" aria-selected={onglet === id} onClick={() => { setOnglet(id); setErreur(""); }} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${onglet === id ? "bg-encre text-papier" : "hover:bg-papier-2"}`}>
-              {nom}
+          ).map(([id, nom, court]) => (
+            <button key={id} role="tab" aria-selected={onglet === id} onClick={() => { setOnglet(id); setErreur(""); }} className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition sm:px-4 ${onglet === id ? "bg-encre text-papier" : "hover:bg-papier-2"}`}>
+              <span className="sm:hidden">{court}</span>
+              <span className="hidden sm:inline">{nom}</span>
             </button>
           ))}
         </div>

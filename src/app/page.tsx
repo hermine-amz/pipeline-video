@@ -12,13 +12,13 @@ const ETAPES = [
 export default function Accueil() {
   return (
     <div className="mx-auto max-w-[1120px] px-6">
-      <nav className="flex items-center justify-between py-6 text-sm" aria-label="Navigation">
-        <a href="#" className="flex items-center gap-2.5 font-semibold">
+      <nav className="flex items-center justify-between gap-4 py-5 text-sm sm:py-6" aria-label="Navigation">
+        <a href="#" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-semibold">
           <span className="rec size-2.5 rounded-full bg-signal" aria-hidden="true" />
           Studio voix off
         </a>
-        <div className="flex gap-5">
-          <a href="#comment" className="hover:text-signal">Comment ça marche</a>
+        <div className="flex gap-5 whitespace-nowrap">
+          <a href="#comment" className="hidden hover:text-signal sm:inline">Comment ça marche</a>
           <a href={GITHUB} className="hover:text-signal">Code source</a>
         </div>
       </nav>
