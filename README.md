@@ -3,7 +3,7 @@
 Une fiche produit (JSON) entre, une vidéo verticale 9:16 prête à publier sort : script, voix off,
 sous-titres synchronisés au mot près et montage, sans ouvrir de logiciel de montage.
 
-https://github.com/hermine-amz/pipeline-video/raw/main/exemples/aube/aube.mp4
+**Site et démo vidéo : https://pipeline-video-mu.vercel.app**
 
 ```
 python -m pipeline exemples/aube/produit.json

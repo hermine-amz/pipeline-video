@@ -3,3 +3,4 @@ sorties/
 *.pyc
 .env
 .vercel
+.env.local
