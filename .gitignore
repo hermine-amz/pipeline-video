@@ -4,3 +4,7 @@ sorties/
 .env
 .vercel
 .env.local
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Identité « banc de montage » : papier, encre, voyant rouge d'enregistrement. */
+@theme {
+  --color-papier: #f4f1ea;
+  --color-papier-2: #ebe6db;
+  --color-encre: #141414;
+  --color-gris: #5f5a52;
+  --color-trait: #d6d0c4;
+  --color-signal: #ff5a1f;
+  --color-piste-1: #ffd27a;
+  --color-piste-2: #9ed3c6;
+  --color-piste-3: #c9b8f0;
+  --color-piste-4: #f7a8a0;
+
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-plex), ui-monospace, monospace;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--color-papier); color: var(--color-encre); font-family: var(--font-sans); line-height: 1.55; }
+::selection { background: var(--color-signal); color: #fff; }
+
+@layer components {
+  .etiquette { @apply block font-mono text-xs uppercase tracking-[.14em] text-gris; }
+  .titre { @apply font-serif text-[clamp(38px,5vw,60px)] leading-[1.05] tracking-[-.01em]; }
+  .champ { @apply block w-full rounded-xl border-[1.5px] border-trait bg-papier px-4 py-3 text-base outline-none transition focus:border-encre; }
+  .bouton { @apply inline-flex items-center justify-center gap-2 rounded-full bg-encre px-5 py-3 text-[15px] font-semibold text-papier transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40; }
+  .bouton-contour { @apply inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-encre px-5 py-3 text-[15px] font-semibold transition hover:bg-encre hover:text-papier; }
+  .pastille { @apply rounded-full border-[1.5px] border-trait px-4 py-1.5 text-sm capitalize transition hover:border-encre; }
+  .pastille-active { @apply border-encre bg-encre text-papier; }
+}
+
+.rec { animation: rec 1.4s ease-in-out infinite; }
+@keyframes rec { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .rec { animation: none; } html { scroll-behavior: auto; } }

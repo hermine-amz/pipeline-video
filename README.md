@@ -3,7 +3,28 @@
 Une fiche produit (JSON) entre, une vidéo verticale 9:16 prête à publier sort : script, voix off,
 sous-titres synchronisés au mot près et montage, sans ouvrir de logiciel de montage.
 
-**Site et démo vidéo : https://pipeline-video-mu.vercel.app**
+**Studio en ligne : https://pipeline-video-mu.vercel.app** (voix off, sous-titres stylés, changeur de voix)
+
+## Le studio web
+
+Une interface Next.js qui expose les étapes voix + sous-titres du pipeline, sans installation :
+
+- **Texte → voix off + sous-titres** : 15 voix neuronales, vitesse réglable ; minutage de chaque mot ;
+  4 formes de sous-titres (Reels, karaoké, classique, minimal) avec aperçu 9:16 synchronisé ;
+  export MP3, ASS (garde la forme), SRT, VTT.
+- **Changer la voix** : on dépose plusieurs segments audio (voix différentes), Whisper les transcrit
+  **dans le navigateur** (transformers.js), on corrige le texte, puis tout est recollé et relu par une seule voix.
+- **3 essais par outil et par personne** (cookie signé HMAC côté serveur).
+
+| Fichier | Rôle |
+|---|---|
+| `api/voix.py` | Fonction serverless Python (Vercel) : synthèse edge-tts segment par segment, concaténation MP3, horodatage des mots, quota. |
+| `src/lib/soustitres.ts` | Découpage en lignes et exports SRT / VTT / ASS (`\c` mot actif, `\kf` karaoké). |
+| `src/lib/whisper.ts` | Whisper dans le navigateur : l'audio ne quitte pas l'ordinateur du visiteur. |
+
+Lancer en local : `pip install -r requirements.txt`, `python scripts/dev_api.py` puis `npm install && npm run dev`.
+
+## Le pipeline complet (ligne de commande)
 
 ```
 python -m pipeline exemples/aube/produit.json
@@ -37,7 +58,7 @@ Vidéo prête : sorties/aube.mp4  (74 s)
 Prérequis : Python 3.10+ et [FFmpeg](https://ffmpeg.org/) dans le PATH.
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-pipeline.txt
 python exemples/aube/dessiner_gourde.py   # crée le visuel de l'exemple
 python -m pipeline exemples/aube/produit.json
 ```
